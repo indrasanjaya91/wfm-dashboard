@@ -93,8 +93,8 @@ def get_ibooster_auto_puller():
             
         def _loop(self):
             while self.running:
-                # 02:55:30 to 02:56:30
-                sleep_time = random.randint(8700, 9000)
+                # Interval 119 - 120 menit (7140 - 7200 detik)
+                sleep_time = random.randint(7140, 7200)
                 self.next_run_time = time.time() + sleep_time
                 
                 while self.running and self.next_run_time and time.time() < self.next_run_time:
@@ -115,7 +115,7 @@ def get_ibooster_auto_puller():
         def start(self):
             if not self.running or self.thread is None or not self.thread.is_alive():
                 import time, random
-                self.next_run_time = time.time() + random.randint(8700, 9000)
+                self.next_run_time = time.time() + random.randint(7140, 7200)
                 self.running = True
                 self.thread = threading.Thread(target=self._loop, daemon=True)
                 self.thread.start()
@@ -126,7 +126,7 @@ def get_ibooster_auto_puller():
             
         def reset_timer(self):
             if self.running:
-                sleep_time = random.randint(8700, 9000)
+                sleep_time = random.randint(7140, 7200)
                 self.next_run_time = time.time() + sleep_time
             
     return IboosterAutoPuller()
@@ -150,8 +150,8 @@ def get_insera_auto_puller():
             
         def _loop(self):
             while self.running:
-                # Durasi penarikan sama seperti WFM & ADING (1200-1260 detik / ~20-21 menit)
-                sleep_time = random.randint(870, 900)
+                # Interval 19 - 20 menit (1140 - 1200 detik)
+                sleep_time = random.randint(1140, 1200)
                 self.next_run_time = time.time() + sleep_time
                 
                 while self.running and self.next_run_time and time.time() < self.next_run_time:
@@ -173,7 +173,7 @@ def get_insera_auto_puller():
         def start(self):
             if not self.running:
                 import time, random
-                self.next_run_time = time.time() + random.randint(870, 900)
+                self.next_run_time = time.time() + random.randint(1140, 1200)
                 self.running = True
                 self.thread = threading.Thread(target=self._loop, daemon=True)
                 self.thread.start()
@@ -184,7 +184,7 @@ def get_insera_auto_puller():
             
         def reset_timer(self):
             if self.running:
-                sleep_time = random.randint(870, 900)
+                sleep_time = random.randint(1140, 1200)
                 self.next_run_time = time.time() + sleep_time
             
     return InseraAutoPuller()
@@ -208,8 +208,8 @@ def get_ibooster_asgar_auto_puller():
             
         def _loop(self):
             while self.running:
-                # Interval 2.5 jam (8700 - 9000 detik)
-                sleep_time = random.randint(8700, 9000)
+                # Interval 129 - 130 menit (7740 - 7800 detik)
+                sleep_time = random.randint(7740, 7800)
                 self.next_run_time = time.time() + sleep_time
                 
                 while self.running and self.next_run_time and time.time() < self.next_run_time:
@@ -230,7 +230,7 @@ def get_ibooster_asgar_auto_puller():
         def start(self):
             if not self.running or self.thread is None or not self.thread.is_alive():
                 import time, random
-                self.next_run_time = time.time() + random.randint(8700, 9000)
+                self.next_run_time = time.time() + random.randint(7740, 7800)
                 self.running = True
                 self.thread = threading.Thread(target=self._loop, daemon=True)
                 self.thread.start()
@@ -241,7 +241,7 @@ def get_ibooster_asgar_auto_puller():
             
         def reset_timer(self):
             if self.running:
-                sleep_time = random.randint(8700, 9000)
+                sleep_time = random.randint(7740, 7800)
                 self.next_run_time = time.time() + sleep_time
             
     return IboosterAsgarAutoPuller()
@@ -718,6 +718,7 @@ insera_source = "VIA DASHBOARD"
 insera_all_cnt = 2716
 insera_closed_cnt = 591
 insera_proactive_cnt = 0
+insera_b2b_cnt = 0
 insera_total_cnt = 3307
 insera_ading_cnt = 0
 
@@ -738,6 +739,7 @@ if os.path.exists(insera_summary_file):
             insera_all_cnt = js.get("all_count", insera_all_cnt)
             insera_closed_cnt = js.get("closed_count", insera_closed_cnt)
             insera_proactive_cnt = js.get("proactive_count", 0)
+            insera_b2b_cnt = js.get("b2b_count", 0)
             insera_ading_cnt = js.get("ading_count", 0)
             insera_total_cnt = js.get("total_count", insera_total_cnt)
             if (insera_time == "Belum Ada Data" or not insera_time) and "last_sync" in js:
@@ -805,20 +807,69 @@ if insera_time == "Belum Ada Data":
     except Exception:
         pass
 
-# Helper ekstraksi jam ringkas (lengkap dengan detik HH:MM:SS) untuk pill di navbar
-def extract_time_short(t_str):
-    if not t_str or "Belum Ada" in t_str: return "-"
-    clean = t_str.replace("WIB", "").strip()
-    if "|" in clean:
-        clean = clean.split("|")[-1].strip()
-    parts = clean.split(":")
-    if len(parts) >= 3:
-        sec = parts[2].strip().split()[0]
-        return f"{parts[0].strip()}:{parts[1].strip()}:{sec}"
-    elif len(parts) == 2:
-        sec = parts[1].strip().split()[0]
-        return f"{parts[0].strip()}:{sec}:00"
+# Helper ekstraksi tanggal & jam lengkap (DD/MM/YYYY HH:MM:SS) untuk pill di navbar
+MONTH_NAME_MAP = {
+    'jan': 1, 'januari': 1, 'january': 1,
+    'feb': 2, 'februari': 2, 'february': 2,
+    'mar': 3, 'maret': 3, 'march': 3,
+    'apr': 4, 'april': 4,
+    'mei': 5, 'may': 5,
+    'jun': 6, 'juni': 6, 'june': 6,
+    'jul': 7, 'juli': 7, 'july': 7,
+    'agu': 8, 'agustus': 8, 'aug': 8, 'august': 8,
+    'sep': 9, 'september': 9,
+    'okt': 10, 'oktober': 10, 'oct': 10, 'october': 10,
+    'nov': 11, 'november': 11,
+    'des': 12, 'desember': 12, 'dec': 12, 'december': 12
+}
+
+def format_sync_timestamp(t_str):
+    if not t_str or "Belum Ada" in str(t_str):
+        return "-"
+    clean = str(t_str).replace("WIB", "").replace("WITA", "").strip()
+    if " | VIA " in clean:
+        clean = clean.split(" | VIA ")[0].strip()
+    elif "| VIA" in clean:
+        clean = clean.split("| VIA")[0].strip()
+
+    # Ekstraksi via regex + kamus nama bulan (mendukung format Indo & English)
+    m = re.search(r'(\d{1,2})[\s/-]+([A-Za-z]+|\d{1,2})[\s/-]+(\d{4})[^\d]+(\d{1,2}:\d{2}(?::\d{2})?)', clean)
+    if m:
+        d, mon, y, tm = m.groups()
+        hh_mm_ss = tm if len(tm.split(':')) == 3 else tm + ':00'
+        hh, mm, ss = [x.zfill(2) for x in hh_mm_ss.split(':')]
+        day = str(d).zfill(2)
+        mon_str = str(mon).strip().lower()
+        if mon_str in MONTH_NAME_MAP:
+            month = str(MONTH_NAME_MAP[mon_str]).zfill(2)
+            return f"{day}/{month}/{y} {hh}:{mm}:{ss}"
+        elif mon_str.isdigit():
+            month = str(int(mon_str)).zfill(2)
+            return f"{day}/{month}/{y} {hh}:{mm}:{ss}"
+
+    # Ekstraksi via datetime patterns
+    clean_norm = clean.replace("|", " ")
+    clean_norm = re.sub(r"\s+", " ", clean_norm).strip()
+    patterns = [
+        "%d %b %Y %H:%M:%S",
+        "%d %B %Y %H:%M:%S",
+        "%Y-%m-%d %H:%M:%S",
+        "%d/%m/%Y %H:%M:%S",
+        "%d-%m-%Y %H:%M:%S",
+        "%d %b %Y %H:%M",
+        "%Y-%m-%d %H:%M",
+        "%d/%m/%Y %H:%M"
+    ]
+    for p in patterns:
+        try:
+            dt = datetime.strptime(clean_norm, p)
+            return dt.strftime("%d/%m/%Y %H:%M:%S")
+        except ValueError:
+            pass
+
     return clean
+
+extract_time_short = format_sync_timestamp
 
 # 4. Segmentasi Penarikan IBOOSTER ASGAR (Assurance Gangguan Ulang)
 ibooster_asgar_file = os.path.join(base_dir, "last_ibooster_ASR.txt")
@@ -847,10 +898,11 @@ if os.path.exists(ibooster_asgar_parquet):
     except Exception:
         pass
 
-wfm_short_time = extract_time_short(last_sync_time)
-ibooster_short_time = extract_time_short(ibooster_ao_time)
-insera_short_time = extract_time_short(insera_time)
-ibooster_asgar_short_time = extract_time_short(ibooster_asgar_time)
+wfm_short_time = format_sync_timestamp(last_sync_time)
+ibooster_ffg_time = ibooster_ao_time if ibooster_ao_time != "Belum Ada Data" else ibooster_ind_time
+ibooster_short_time = format_sync_timestamp(ibooster_ffg_time)
+insera_short_time = format_sync_timestamp(insera_time)
+ibooster_asgar_short_time = format_sync_timestamp(ibooster_asgar_time)
 
 # Hitung rincian order WFM dari df
 wfm_order_col = None
@@ -1129,6 +1181,14 @@ sync_header_html = f'''
                                     <div style="color: #94a3b8; font-size: 0.7rem;">Tiket Sumber Proactive</div>
                                 </div>
                                 <span style="color: #a855f7; font-weight: bold; font-size: 0.88rem;">{insera_proactive_cnt:,} <span style="font-size: 0.7rem; color: #94a3b8; font-weight: normal;">data</span></span>
+                            </div>
+                            <!-- B2B TIKET OPEN -->
+                            <div style="background: rgba(15, 23, 42, 0.5); border: 1px solid rgba(255,255,255,0.05); border-radius: 6px; padding: 7px 10px; display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <div style="color: #f1f5f9; font-weight: 600; font-size: 0.82rem;">B2B TIKET OPEN</div>
+                                    <div style="color: #94a3b8; font-size: 0.7rem;">Tiket B2B Open (ANALYSIS &amp; BACKEND)</div>
+                                </div>
+                                <span style="color: #06b6d4; font-weight: bold; font-size: 0.88rem;">{insera_b2b_cnt:,} <span style="font-size: 0.7rem; color: #94a3b8; font-weight: normal;">data</span></span>
                             </div>
                             <!-- ADING ASSR -->
                             <div style="background: rgba(15, 23, 42, 0.5); border: 1px solid rgba(255,255,255,0.05); border-radius: 6px; padding: 7px 10px; display: flex; justify-content: space-between; align-items: center;">
@@ -1783,7 +1843,7 @@ if not df.empty:
                     components.html(html_ib, height=50)
 
             # --- 3. ROW INSERA ASR (Icon Gear ⚙️) ---
-            if insera_auto_puller.running and insera_auto_puller.next_run_time and (insera_auto_puller.next_run_time - time.time() > 900):
+            if insera_auto_puller.running and insera_auto_puller.next_run_time and (insera_auto_puller.next_run_time - time.time() > 1200):
                 insera_auto_puller.reset_timer()
 
             with st.sidebar.container(border=True):
@@ -8561,9 +8621,9 @@ if not df.empty:
                     }
 
                     cust_badges = {
-                        'HVC_GOLD': '<span style="background: rgba(234,179,8,0.18); border: 1px solid #eab308; color: #facc15; font-size: 0.73rem; padding: 3px 8px; border-radius: 12px; font-weight: 700; display:inline-block;">👑 HVC_GOLD</span>',
-                        'HVC_PLATINUM': '<span style="background: rgba(168,85,247,0.18); border: 1px solid #a855f7; color: #c084fc; font-size: 0.73rem; padding: 3px 8px; border-radius: 12px; font-weight: 700; display:inline-block;">💎 HVC_PLATINUM</span>',
-                        'HVC_DIAMOND': '<span style="background: rgba(6,182,212,0.18); border: 1px solid #06b6d4; color: #22d3ee; font-size: 0.73rem; padding: 3px 8px; border-radius: 12px; font-weight: 700; display:inline-block;">✨ HVC_DIAMOND</span>',
+                        'HVC_GOLD': '<span style="background: rgba(234,179,8,0.18); border: 1px solid #eab308; color: #facc15; font-size: 0.73rem; padding: 3px 8px; border-radius: 12px; font-weight: 700; display:inline-block;">🏆 HVC_GOLD</span>',
+                        'HVC_PLATINUM': '<span style="background: rgba(168,85,247,0.18); border: 1px solid #a855f7; color: #c084fc; font-size: 0.73rem; padding: 3px 8px; border-radius: 12px; font-weight: 700; display:inline-block;">👑 HVC_PLATINUM</span>',
+                        'HVC_DIAMOND': '<span style="background: rgba(6,182,212,0.18); border: 1px solid #06b6d4; color: #22d3ee; font-size: 0.73rem; padding: 3px 8px; border-radius: 12px; font-weight: 700; display:inline-block;">💎 HVC_DIAMOND</span>',
                         'REGULER': '<span style="background: rgba(59,130,246,0.18); border: 1px solid #3b82f6; color: #60a5fa; font-size: 0.73rem; padding: 3px 8px; border-radius: 12px; font-weight: 700; display:inline-block;">👤 REGULER</span>'
                     }
 
@@ -8846,14 +8906,18 @@ if not df.empty:
 
                 df_asr_period['Kategori_Sesi'] = df_asr_period['Hour_Int'].apply(classify_sesi_progress_asr)
 
-                # Bersihkan nama teknisi (tanpa / ASR atau / A agar rapi di rekap)
+                # Bersihkan nama teknisi menggunakan Kolom D (NAMA) TEKNISI ASSURANCE
                 if tek_col_a:
-                    df_asr_period['Teknisi_Clean'] = (
-                        df_asr_period[tek_col_a].astype(str).str.strip()
-                        .str.replace(r'(?i)\s*/\s*ASR.*$', '', regex=True)
-                        .str.replace(r'(?i)\s*/\s*A\s*$', '', regex=True)
-                        .str.strip().str.upper()
-                    )
+                    try:
+                        from teknisi_assurance import resolve_assurance_technician
+                        df_asr_period['Teknisi_Clean'] = df_asr_period[tek_col_a].apply(resolve_assurance_technician)
+                    except Exception:
+                        df_asr_period['Teknisi_Clean'] = (
+                            df_asr_period[tek_col_a].astype(str).str.strip()
+                            .str.replace(r'(?i)\s*/\s*ASR.*$', '', regex=True)
+                            .str.replace(r'(?i)\s*/\s*A\s*$', '', regex=True)
+                            .str.strip().str.upper()
+                        )
                 else:
                     df_asr_period['Teknisi_Clean'] = 'UNKNOWN'
 
